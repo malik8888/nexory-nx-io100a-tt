@@ -86,7 +86,7 @@ async def nx_io100a_wrapper_regression(dut):
     host = Host(dut)
     await host.reset()
     # Reset defaults, identity, unused address and empty data.
-    for addr, value in [(0, 0xA1), (1, 2), (2, 8), (3, 0), (4, 1),
+    for addr, value in [(0, 0xA1), (1, 3), (2, 8), (3, 0), (4, 1),
                         (5, 0x10), (6, 0), (7, 0), (8, 0), (9, 0),
                         (10, 0), (11, 0), (12, 0), (15, 0)]:
         await host.expect(addr, value)
@@ -230,3 +230,67 @@ async def nx_io100a_fifo_wraparound(dut):
     assert await host.record() == (0, 0, 0)
 
     dut._log.info("8-entry FIFO wraparound verified")
+
+
+@cocotb.test()
+async def nx_io100a_state_capture(dut):
+    cocotb.start_soon(
+        Clock(dut.clk, SYS_NS, unit="ns").start()
+    )
+
+    host = Host(dut)
+    await host.reset()
+
+    await host.expect(1, 3)
+    await host.expect(0xC, 0)
+    await host.expect(0xD, 0)
+
+    # Recording and rules remain disabled.
+    # Edge flags must operate independently.
+
+    await host.event(1)
+    await host.expect(0xC, 0x01)
+
+    await host.event(0)
+    await host.expect(0xC, 0x11)
+
+    await host.event(6)
+    await host.expect(0xC, 0x17)
+
+    # Capture current input and output states.
+    await host.write(0xD, 1)
+    await host.expect(0xD, 0x06)
+
+    # Inputs change, but snapshot must remain stable.
+    await host.event(8)
+    await host.expect(6, 8)
+    await host.expect(0xD, 0x06)
+    await host.expect(0xC, 0x7F)
+
+    # Selectively clear flags.
+    await host.write(0xC, 0x25)
+    await host.expect(0xC, 0x5A)
+
+    # Clear all flags.
+    await host.write(0xC, 0xFF)
+    await host.expect(0xC, 0)
+
+    # Writing zero must not capture a new snapshot.
+    await host.write(0xD, 0)
+    await host.expect(0xD, 0x06)
+
+    # Explicitly capture new state.
+    await host.write(0xD, 1)
+    await host.expect(0xD, 0x08)
+
+    # Edge monitoring must not fill disabled FIFO.
+    await host.expect(5, 0x10)
+
+    # Reset clears all stored states.
+    await host.reset()
+    await host.expect(0xC, 0)
+    await host.expect(0xD, 0)
+
+    dut._log.info(
+        "V02.2 edge flags and state capture verified"
+    )

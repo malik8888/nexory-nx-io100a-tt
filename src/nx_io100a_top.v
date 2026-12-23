@@ -117,6 +117,9 @@ module nx_io100a_top (
 
         .threshold(threshold),
 
+        .event_rise(event_rise),
+        .event_fall(event_fall),
+
         .filtered_state(filtered_state),
 
         .outputs(digital_out),

@@ -32,6 +32,9 @@ module nx_io_register_bank (
 
     output reg [3:0] threshold,
 
+    input wire [3:0] event_rise,
+    input wire [3:0] event_fall,
+
     input wire [3:0] filtered_state,
     input wire [3:0] outputs,
 
@@ -51,6 +54,17 @@ module nx_io_register_bank (
     reg [3:0] control_reg;
 
     reg [5:0] rule_reg;
+
+    reg [7:0] edge_flags;
+    reg [7:0] state_snapshot;
+
+    wire [7:0] new_edges;
+    wire [7:0] edge_clear_mask;
+
+    assign new_edges = {event_fall, event_rise};
+
+    assign edge_clear_mask =
+        (wr_en && addr == 4'hC) ? wr_data : 8'd0;
 
     assign rule_enable = control_reg[0];
 
@@ -81,6 +95,9 @@ module nx_io_register_bank (
 
             threshold <= 4'd1;
 
+            edge_flags <= 8'd0;
+            state_snapshot <= 8'd0;
+
             pop <= 1'b0;
 
             clear_overflow <= 1'b0;
@@ -88,6 +105,10 @@ module nx_io_register_bank (
         end
 
         else begin
+
+            // New events take priority over software clearing.
+            edge_flags <=
+                (edge_flags & ~edge_clear_mask) | new_edges;
 
             // Commands are one-cycle pulses.
 
@@ -116,6 +137,12 @@ module nx_io_register_bank (
 
                     end
 
+                    4'hD: begin
+                        if (wr_data[0])
+                            state_snapshot <=
+                                {outputs, filtered_state};
+                    end
+
                     default: begin
                     end
 
@@ -137,7 +164,7 @@ module nx_io_register_bank (
                 rd_data = 8'hA1;
 
             4'h1:
-                rd_data = 8'h02;
+                rd_data = 8'h03;
 
             4'h2:
                 rd_data = {4'd0, control_reg};
@@ -177,6 +204,12 @@ module nx_io_register_bank (
 
             4'hB:
                 rd_data = head_data[31:24];
+
+            4'hC:
+                rd_data = edge_flags;
+
+            4'hD:
+                rd_data = state_snapshot;
 
             default:
                 rd_data = 8'd0;

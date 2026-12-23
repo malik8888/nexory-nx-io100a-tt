@@ -9,7 +9,7 @@ Supply the system clock at 10 MHz and assert rst_n low, then release reset with 
 | Address | Function |
 | --- | --- |
 | 0x0 | Chip ID (0xA1) |
-| 0x1 | Register interface version (0x02) |
+| 0x1 | Register interface version (0x03) |
 | 0x2 | Control: bit 0 rule enable, bit 1 falling edge, bit 2 recording enable, bit 3 force idle |
 | 0x3 | Rule: bits 1:0 input, 3:2 output, 5:4 action (0 clear, 1 set, 2 toggle, 3 no-op) |
 | 0x4 | Filter threshold, low four bits (0/1 accepts one synchronized sample) |
@@ -17,6 +17,9 @@ Supply the system clock at 10 MHz and assert rst_n low, then release reset with 
 | 0x6 | Output state in upper nibble, filtered input state in lower nibble |
 | 0x7 | Write bit 0 to pop, bit 1 to clear overflow |
 | 0x8–0xB | FIFO head record, little endian: rise mask bits 3:0, fall mask 7:4, timestamp 31:8 |
+| 0xC | Sticky edge flags: bits 3:0 rising, bits 7:4 falling. Write 1 to clear individual flags; new events take priority. |
+| 0xD | Write bit 0 to capture input/output states. Read upper nibble for captured outputs and lower nibble for captured inputs. |
+| 0xE-0xF | Reserved |
 
 Read 0x0 and expect 0xA1. Set rule register 0x3 to 0x20, threshold 0x4 to 4 and control 0x2 to 5. A sufficiently long rising edge on DIN0 toggles DOUT0 and records the event. Read the FIFO status and head record before issuing a pop. Assert reset to restore defaults. See the repository's pin-level Cocotb regression for further examples.
 

@@ -31,6 +31,28 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
+      - name: Run Verilog boundary tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test/output
+
+          iverilog -g2012 -Wall \
+            -s fifo_unit_tb \
+            -o /tmp/fifo_unit.vvp \
+            src/nx_io_event_fifo.v \
+            test/fifo_unit_tb.v
+
+          vvp /tmp/fifo_unit.vvp | tee test/output/fifo_unit.log
+
+          iverilog -g2012 -Wall \
+            -s register_bank_unit_tb \
+            -o /tmp/register_unit.vvp \
+            src/nx_io_register_bank.v \
+            test/register_bank_unit_tb.v
+
+          vvp /tmp/register_unit.vvp | tee test/output/register_unit.log
+
       - name: Test Summary
         uses: test-summary/action@v2.6
         with:
