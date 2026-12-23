@@ -42,7 +42,7 @@ module nx_io_event_core (
 
     output wire [31:0] head_data,
 
-    output wire [2:0] level,
+    output wire [3:0] level,
 
     output wire empty,
     output wire full,

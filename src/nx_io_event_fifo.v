@@ -24,7 +24,7 @@ module nx_io_event_fifo (
 
     output wire [31:0] head_data,
 
-    output reg [2:0] level,
+    output reg [3:0] level,
 
     output wire empty,
     output wire full,
@@ -33,18 +33,18 @@ module nx_io_event_fifo (
 
 );
 
-    reg [31:0] memory [0:3];
+    reg [31:0] memory [0:7];
 
-    reg [1:0] write_ptr;
-    reg [1:0] read_ptr;
+    reg [2:0] write_ptr;
+    reg [2:0] read_ptr;
 
     wire push_request;
     wire do_push;
     wire do_pop;
 
-    assign empty = (level == 3'd0);
+    assign empty = (level == 4'd0);
 
-    assign full = (level == 3'd4);
+    assign full = (level == 4'd8);
 
     assign push_request =
         record_enable &&
@@ -79,10 +79,10 @@ module nx_io_event_fifo (
 
         if (!rst_n) begin
 
-            write_ptr <= 2'd0;
-            read_ptr <= 2'd0;
+            write_ptr <= 3'd0;
+            read_ptr <= 3'd0;
 
-            level <= 3'd0;
+            level <= 4'd0;
 
             overflow <= 1'b0;
 
@@ -91,18 +91,18 @@ module nx_io_event_fifo (
         else begin
 
             if (do_push)
-                write_ptr <= write_ptr + 2'd1;
+                write_ptr <= write_ptr + 3'd1;
 
             if (do_pop)
-                read_ptr <= read_ptr + 2'd1;
+                read_ptr <= read_ptr + 3'd1;
 
             case ({do_push, do_pop})
 
                 2'b10:
-                    level <= level + 3'd1;
+                    level <= level + 4'd1;
 
                 2'b01:
-                    level <= level - 3'd1;
+                    level <= level - 4'd1;
 
                 default:
                     level <= level;

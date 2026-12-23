@@ -86,7 +86,7 @@ async def nx_io100a_wrapper_regression(dut):
     host = Host(dut)
     await host.reset()
     # Reset defaults, identity, unused address and empty data.
-    for addr, value in [(0, 0xA1), (1, 1), (2, 8), (3, 0), (4, 1),
+    for addr, value in [(0, 0xA1), (1, 2), (2, 8), (3, 0), (4, 1),
                         (5, 0x10), (6, 0), (7, 0), (8, 0), (9, 0),
                         (10, 0), (11, 0), (12, 0), (15, 0)]:
         await host.expect(addr, value)
@@ -111,26 +111,26 @@ async def nx_io100a_wrapper_regression(dut):
     await host.expect(6, 0)
     await host.expect(5, 0x10)
 
-    # Four events fill FIFO; rule operates independently even when full.
-    for value, output, level in [(1, 1, 1), (0, 1, 2), (2, 1, 3), (0, 1, 4)]:
+    # Eight events fill FIFO; rule operates independently even when full.
+    for value, output, level in [(1, 1, 1), (0, 1, 2), (2, 1, 3), (0, 1, 4), (4, 1, 5), (0, 1, 6), (8, 1, 7), (0, 1, 8)]:
         await host.event(value)
         assert host.outputs() == output
         await host.expect(6, (output << 4) | value)
-        await host.expect(5, level | (0x20 if level == 4 else 0))
+        await host.expect(5, level | (0x20 if level == 8 else 0))
     await host.event(1)
     assert host.outputs() == 0
-    await host.expect(5, 0x64)
-    # Stop recording before peeking the four stable records.
+    await host.expect(5, 0x68)
+    # Stop recording before peeking the eight stable records.
     await host.write(2, 1)
     last_stamp = None
-    for i, (fall, rise) in enumerate([(0, 1), (1, 0), (0, 2), (2, 0)]):
+    for i, (fall, rise) in enumerate([(0, 1), (1, 0), (0, 2), (2, 0), (0, 4), (4, 0), (0, 8), (8, 0)]):
         stamp, got_fall, got_rise = await host.record()
         assert (got_fall, got_rise) == (fall, rise)
         if last_stamp is not None:
             assert stamp > last_stamp, "timestamps must increase in this short test"
         last_stamp = stamp
         await host.write(7, 1)
-        remaining = 3 - i
+        remaining = 7 - i
         await host.expect(5, 0x40 | remaining | (0x10 if remaining == 0 else 0))
     await host.write(7, 3)  # empty pop has no effect; clear overflow
     await host.expect(5, 0x10)
@@ -174,3 +174,59 @@ async def nx_io100a_wrapper_regression(dut):
     await host.expect(5, 0x10)
     await host.expect(6, 0)
     dut._log.info("NX-IO100A external-pin regression completed")
+
+
+@cocotb.test()
+async def nx_io100a_fifo_wraparound(dut):
+    cocotb.start_soon(Clock(dut.clk, SYS_NS, unit="ns").start())
+    host = Host(dut)
+    await host.reset()
+
+    # Enable recording, keep physical outputs idle.
+    await host.write(2, 0x0C)
+
+    # Insert six records.
+    for i in range(6):
+        await host.event(1 if i % 2 == 0 else 0)
+        await host.expect(5, i + 1)
+
+    # Consume three records.
+    for i in range(3):
+        _, fall, rise = await host.record()
+        assert (fall, rise) == (
+            (0, 1) if i % 2 == 0 else (1, 0)
+        )
+        await host.write(7, 1)
+        await host.expect(5, 5 - i)
+
+    # Insert five more, forcing the write pointer to wrap.
+    for i in range(6, 11):
+        await host.event(1 if i % 2 == 0 else 0)
+        level = i - 2
+        await host.expect(
+            5, level | (0x20 if level == 8 else 0)
+        )
+
+    await host.expect(5, 0x28)
+
+    # Disable recording and verify all eight remaining entries.
+    await host.write(2, 8)
+    last_stamp = None
+
+    for i in range(3, 11):
+        stamp, fall, rise = await host.record()
+
+        assert (fall, rise) == (
+            (0, 1) if i % 2 == 0 else (1, 0)
+        )
+
+        if last_stamp is not None:
+            assert stamp > last_stamp
+
+        last_stamp = stamp
+        await host.write(7, 1)
+
+    await host.expect(5, 0x10)
+    assert await host.record() == (0, 0, 0)
+
+    dut._log.info("8-entry FIFO wraparound verified")

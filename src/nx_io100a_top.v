@@ -60,7 +60,7 @@ module nx_io100a_top (
 
     wire [31:0] head_data;
 
-    wire [2:0] level;
+    wire [3:0] level;
 
     wire empty;
     wire full;

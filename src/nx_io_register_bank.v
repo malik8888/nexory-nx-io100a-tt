@@ -37,7 +37,7 @@ module nx_io_register_bank (
 
     input wire [31:0] head_data,
 
-    input wire [2:0] level,
+    input wire [3:0] level,
 
     input wire empty,
     input wire full,
@@ -137,7 +137,7 @@ module nx_io_register_bank (
                 rd_data = 8'hA1;
 
             4'h1:
-                rd_data = 8'h01;
+                rd_data = 8'h02;
 
             4'h2:
                 rd_data = {4'd0, control_reg};
@@ -154,7 +154,6 @@ module nx_io_register_bank (
                     overflow,
                     full,
                     empty,
-                    1'b0,
                     level
                 };
 

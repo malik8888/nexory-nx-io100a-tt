@@ -1,6 +1,6 @@
 ## How it works
 
-NX-IO100A is a four-channel digital I/O event controller. It synchronizes four digital inputs, qualifies their stability using a programmable filter, detects transitions, executes one configurable rule (clear, set or toggle an output) and stores up to four timestamped event records. An SPI slave configures and reads the registers. The system clock is 10 MHz, giving a nominal timestamp tick of 1 microsecond (24-bit wrap around). Reset is active low; outputs start forced idle.
+NX-IO100A is a four-channel digital I/O event controller. It synchronizes four digital inputs, qualifies their stability using a programmable filter, detects transitions, executes one configurable rule (clear, set or toggle an output) and stores up to eight timestamped event records. An SPI slave configures and reads the registers. The system clock is 10 MHz, giving a nominal timestamp tick of 1 microsecond (24-bit wrap around). Reset is active low; outputs start forced idle.
 
 ## How to test
 
@@ -9,11 +9,11 @@ Supply the system clock at 10 MHz and assert rst_n low, then release reset with 
 | Address | Function |
 | --- | --- |
 | 0x0 | Chip ID (0xA1) |
-| 0x1 | Register interface version (0x01) |
+| 0x1 | Register interface version (0x02) |
 | 0x2 | Control: bit 0 rule enable, bit 1 falling edge, bit 2 recording enable, bit 3 force idle |
 | 0x3 | Rule: bits 1:0 input, 3:2 output, 5:4 action (0 clear, 1 set, 2 toggle, 3 no-op) |
 | 0x4 | Filter threshold, low four bits (0/1 accepts one synchronized sample) |
-| 0x5 | FIFO status: bits 2:0 level, bit 4 empty, bit 5 full, bit 6 overflow |
+| 0x5 | FIFO status: bits 3:0 level, bit 4 empty, bit 5 full, bit 6 overflow |
 | 0x6 | Output state in upper nibble, filtered input state in lower nibble |
 | 0x7 | Write bit 0 to pop, bit 1 to clear overflow |
 | 0x8–0xB | FIFO head record, little endian: rise mask bits 3:0, fall mask 7:4, timestamp 31:8 |
