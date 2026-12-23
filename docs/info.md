@@ -26,3 +26,56 @@ Read 0x0 and expect 0xA1. Set rule register 0x3 to 0x20, threshold 0x4 to 4 and 
 ## External hardware
 
 Use a compatible Tiny Tapeout board/controller or test fixture, a 10 MHz clock source, and a host capable of SPI mode 0 and driving digital inputs. Follow the shuttle's board voltage and pin specifications. No external analog peripheral is required.
+
+
+## Event recording and state capture
+
+The FIFO stores one 32-bit record per qualifying event
+cycle. Simultaneous channel transitions are represented
+by rising and falling edge masks within the same record.
+
+The FIFO holds eight records. New records are rejected
+when full unless a simultaneous pop frees an entry.
+A rejected record sets the overflow flag.
+
+Before reading a FIFO record, check that the FIFO is
+not empty. Read all four record bytes before popping.
+Do not allow another host operation to pop or reset
+the FIFO during a multi-byte read.
+
+Sticky edge flags operate independently of FIFO recording.
+Reading these flags does not clear them. Write a one
+to each bit that should be cleared. A simultaneous
+new event takes priority over clearing.
+
+Sticky flags indicate whether a transition occurred;
+they do not count repeated transitions.
+
+Write 0x01 to register 0x0D to capture the current
+filtered inputs and output states. The captured value
+remains unchanged until another capture or reset.
+
+## Operating limits
+
+- Target system clock: 10 MHz.
+- Initial SPI test frequency: 500 kHz, mode 0.
+- Maximum SPI and system clock frequencies are not
+  yet characterized on manufactured silicon.
+- Shared input filter threshold: 0 to 15 samples.
+- One configurable hardware event rule.
+- Timestamp wraps every 16.777216 seconds at a
+  10 MHz system clock.
+- No dedicated interrupt output in this revision.
+- No direct industrial field-voltage interface.
+- Use appropriate external signal conditioning,
+  protection and output-driver circuitry.
+
+## Verification status
+
+The V02.2 development design passed RTL regression,
+Verilog boundary tests, GDS generation, gate-level
+simulation, and Tiny Tapeout precheck.
+
+Physical silicon characterization remains pending.
+This design is a pre-silicon engineering prototype,
+not a qualified industrial control device.

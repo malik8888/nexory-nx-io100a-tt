@@ -19,7 +19,11 @@ output control and timestamped event recording.
 - SPI register interface
 - Programmable input filtering
 - Configurable event rule engine
-- Timestamped event FIFO
+- Eight-entry, 32-bit timestamped event FIFO
+- 24-bit timestamp counter with nominal 1 us resolution
+- Persistent rising and falling edge flags
+- Software-triggered input/output state snapshot
+- Register interface version: 0x03
 
 ## Documentation
 
